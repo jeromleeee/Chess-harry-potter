@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harry Potter Chess</title>
+  <!-- Chessboard & engine libs via CDN -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/chessboard-1.0.0.min.css" integrity="sha512-r5m3sWJXQxZp3l9m5p0qz5N7+3xvQ3mE2n5W8iHnDq7Y0n0F1c9m6hxy2iGbxR7x9mH2OZkQe9XU4r6nB0T2jw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root{--gryff:#b22222;--slyth:#0e5b2a;--bg:#0b0b10;--card:#161621;--ink:#e8e8f0;--muted:#9aa3b2;--accent:#e4b31a}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1000px 600px at 20% -10%,#1f1f2e 0%,#0b0b10 60%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,Apple Color Emoji,Segoe UI Emoji}
+    header{display:flex;gap:12px;align-items:center;justify-content:center;padding:20px 12px}
+    .crest{width:14px;height:14px;border-radius:50%}
+    .crest.g{background:var(--gryff)}.crest.s{background:var(--slyth)}
+    h1{font-size:clamp(18px,3vw,28px);letter-spacing:.4px;margin:0;font-weight:800}
+    main{display:grid;grid-template-columns:1fr;gap:16px;max-width:1100px;margin:0 auto;padding:0 12px 32px}
+    @media(min-width:980px){main{grid-template-columns:520px 1fr}}
+    .card{background:linear-gradient(180deg,#191a24,#111219);border:1px solid #2a2b3b;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+    .board-wrap{padding:14px}
+    #board{max-width:100%;margin:0 auto;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .panel{display:flex;flex-direction:column;gap:14px;padding:16px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .badge{padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px;border:1px solid #2d3042;background:#151725}
+    .badge.g{color:#ffdede;border-color:#803232;background:linear-gradient(180deg,rgba(178,34,34,.25),rgba(178,34,34,.08))}
+    .badge.s{color:#dbffe9;border-color:#2a7b50;background:linear-gradient(180deg,rgba(14,91,42,.25),rgba(14,91,42,.08))}
+    .btn{appearance:none;border:1px solid #2f3246;background:#171a26;color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;transition:.15s transform,.15s opacity}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(1px)}
+    .btn.accent{background:linear-gradient(180deg,#2b2f46,#1b1d2b);border-color:#3a3e5c}
+    .btn.gryff{border-color:#8b2a2a;background:linear-gradient(180deg,rgba(178,34,34,.30),rgba(178,34,34,.08))}
+    .btn.slyth{border-color:#2d7a4d;background:linear-gradient(180deg,rgba(14,91,42,.30),rgba(14,91,42,.08))}
+    .status{font-size:14px;color:#e8e8f0}
+    .subtle{color:var(--muted);font-size:12px}
+    .log{height:380px;overflow:auto;padding:10px;background:#0f1118;border-radius:12px;border:1px solid #282a3e}
+    .log .entry{padding:6px 8px;border-bottom:1px dashed #24263a}
+    .entry .mv{font-feature-settings:"tnum" on;font-variant-numeric:tabular-nums;color:#eaeaf7}
+    .entry .who{font-weight:700}
+    .entry .flair{color:var(--muted)}
+    .flex{display:flex;gap:10px;align-items:center}
+    .grow{flex:1}
+    .select{display:inline-flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid #2a2d42;background:#121423}
+    select{border:none;background:transparent;color:var(--ink);font-weight:700;outline:none}
+    a{color:#9ecbff}
+    footer{opacity:.8;text-align:center;font-size:12px;padding:16px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="crest g" aria-hidden="true"></div>
+    <h1>Harry Potter Chess — Gryffindor vs Slytherin</h1>
+    <div class="crest s" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="board-wrap">
+        <div id="board"></div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <span class="badge g" id="whiteLabel">White: Gryffindor</span>
+          <span class="badge s" id="blackLabel">Black: Slytherin</span>
+        </div>
+        <div class="flex">
+          <div class="select" title="Pick your house for White">
+            <label for="whiteHouse" class="subtle">White</label>
+            <select id="whiteHouse">
+              <option value="Gryffindor" selected>Gryffindor</option>
+              <option value="Ravenclaw">Ravenclaw</option>
+              <option value="Hufflepuff">Hufflepuff</option>
+              <option value="Order of the Phoenix">Order of the Phoenix</option>
+            </select>
+          </div>
+          <div class="select" title="Pick your house for Black">
+            <label for="blackHouse" class="subtle">Black</label>
+            <select id="blackHouse">
+              <option value="Slytherin" selected>Slytherin</option>
+              <option value="Death Eaters">Death Eaters</option>
+              <option value="Ravenclaw">Ravenclaw</option>
+              <option value="Hufflepuff">Hufflepuff</option>
+            </select>
+          </div>
+          <div class="grow"></div>
+          <button class="btn accent" id="newGameBtn">New Game</button>
+          <button class="btn" id="flipBtn">Flip Board</button>
+          <button class="btn" id="undoBtn" title="Undo last move">Undo</button>
+        </div>
+        <div class="status" id="status">Gryffindor to move.</div>
+        <div class="subtle" id="pgn">PGN will appear here.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="logTitle">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <div class="flex" style="gap:8px"><span class="badge">Move Log</span> <span class="subtle" id="logTitle">— narrated with character names</span></div>
+          <button class="btn" id="clearLogBtn">Clear Log</button>
+        </div>
+        <div id="log" class="log" role="log" aria-live="polite"></div>
+        <div class="subtle">Tip: drag pieces. Legal moves only. Promotion prompts automatically.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built with <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a> + <a href="https://github.com/oakmac/chessboardjs" target="_blank" rel="noopener">chessboard.js</a>. Fan-made theme.
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.13.4/chess.min.js" integrity="sha512-6w3l6ylcg7fS2Y8u2wglY1yapxQvOQzYVg3IhJ3y1s3K0p8b7b1T3k7W6GxJ8nN5jvQ5Y0mQ5A3uYv3tH8n2hg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/chessboard-1.0.0.min.js" integrity="sha512-4mE6U3B6hYy0d3qV3cH1n8xv3Ew3tqfYj3fD7VnYI1y2m8h6Q8i3m8o2g4k7j9n8k3x4j5m6n7o8p9q0r1s2t3==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    // --- Character sets ---
+    const sets = {
+      'Gryffindor': {
+        K: 'Harry Potter', Q: 'Hermione Granger', B: ['Albus Dumbledore', 'Minerva McGonagall'],
+        N: ['Ron Weasley', 'Rubeus Hagrid'], R: ['Fred Weasley', 'George Weasley'], P: 'Gryffindor Student'
+      },
+      'Order of the Phoenix': {
+        K: 'Dumbledore', Q: 'McGonagall', B: ['Kingsley Shacklebolt','Nymphadora Tonks'],
+        N: ['Mad-Eye Moody','Remus Lupin'], R: ['Sirius Black','Arthur Weasley'], P: 'Auror Recruit'
+      },
+      'Ravenclaw': {
+        K: 'Luna Lovegood', Q: 'Cho Chang', B: ['Filius Flitwick','Quirinus Quirrell*'],
+        N: ['Padma Patil','Terry Boot'], R: ['Rowena Ravenclaw (statue)','Ravenclaw Prefect'], P: 'Ravenclaw Student'
+      },
+      'Hufflepuff': {
+        K: 'Cedric Diggory', Q: 'Pomona Sprout', B: ['Newt Scamander','Hannah Abbott'],
+        N: ['Ernie Macmillan','Leanne'], R: ['Helga Hufflepuff (statue)','Hufflepuff Prefect'], P: 'Hufflepuff Student'
+      },
+      'Slytherin': {
+        K: 'Lord Voldemort', Q: 'Bellatrix Lestrange', B: ['Severus Snape','Horace Slughorn'],
+        N: ['Draco Malfoy','Lucius Malfoy'], R: ['Dolores Umbridge','Walden Macnair'], P: 'Slytherin Student'
+      },
+      'Death Eaters': {
+        K: 'Voldemort', Q: 'Bellatrix', B: ['Snape','Yaxley'],
+        N: ['Alecto Carrow','Amycus Carrow'], R: ['Greyback','Avery'], P: 'Death Eater Recruit'
+      }
+    };
+
+    const spellFlair = [
+      'casts a swift "Wingardium!"',
+      'murmurs "Accio initiative"',
+      'whispers "Protego"',
+      'hisses "Serpensortia"',
+      'utters "Lumos"',
+      'breathes "Silencio"',
+      'snaps "Finite!"',
+      'chants "Expelliarmus!"',
+      'mutters "Immobulus"'
+    ];
+
+    // Return a human name for a piece given side and piece code
+    function pieceName(side, piece, file, rank, pieceIndexCounters){
+      const set = sets[side];
+      const code = piece.toUpperCase();
+      if(!set) return piece;
+      if(code === 'P') return set.P + ` (${file}${rank})`;
+      const bucket = set[code];
+      if(Array.isArray(bucket)){
+        const idx = pieceIndexCounters[side][code]++ % bucket.length;
+        return bucket[idx];
+      }
+      return bucket || piece;
+    }
+
+    // --- Game state ---
+    let game = new Chess();
+    let board = null;
+    let moveHistory = [];
+    let orientation = 'white';
+
+    const statusEl = document.getElementById('status');
+    const pgnEl = document.getElementById('pgn');
+    const logEl = document.getElementById('log');
+    const newGameBtn = document.getElementById('newGameBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    const whiteHouseSel = document.getElementById('whiteHouse');
+    const blackHouseSel = document.getElementById('blackHouse');
+    const whiteLabel = document.getElementById('whiteLabel');
+    const blackLabel = document.getElementById('blackLabel');
+
+    const pieceIndexCountersInit = ()=>({
+      'Gryffindor':{K:0,Q:0,B:0,N:0,R:0},
+      'Order of the Phoenix':{K:0,Q:0,B:0,N:0,R:0},
+      'Ravenclaw':{K:0,Q:0,B:0,N:0,R:0},
+      'Hufflepuff':{K:0,Q:0,B:0,N:0,R:0},
+      'Slytherin':{K:0,Q:0,B:0,N:0,R:0},
+      'Death Eaters':{K:0,Q:0,B:0,N:0,R:0}
+    });
+    let pieceIndexCounters = pieceIndexCountersInit();
+
+    function updateLabels(){
+      whiteLabel.textContent = `White: ${whiteHouseSel.value}`;
+      blackLabel.textContent = `Black: ${blackHouseSel.value}`;
+    }
+
+    function onDragStart (source, piece, position, orientation) {
+      if (game.game_over()) return false;
+      if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+          (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+        return false;
+      }
+    }
+
+    function onDrop (source, target) {
+      // see if the move is legal
+      let move = game.move({ from: source, to: target, promotion: 'q' });
+      if (move === null) return 'snapback';
+      moveHistory.push(move);
+      narrateMove(move);
+      updateStatus();
+    }
+
+    function onSnapEnd () {
+      board.position(game.fen());
+    }
+
+    function narrateMove(move){
+      // Determine sides & character names
+      const whiteSide = whiteHouseSel.value;
+      const blackSide = blackHouseSel.value;
+      const moverSide = move.color === 'w' ? whiteSide : blackSide;
+      const enemySide = move.color === 'w' ? blackSide : whiteSide;
+
+      // Determine piece index (rough) by counting prior occurrences in the file
+      const file = move.from[0];
+      const rank = move.from[1];
+
+      const name = pieceName(moverSide, move.piece, file, rank, pieceIndexCounters);
+      const targetNote = move.flags.includes('c') ? `captures on ${move.to}` : `to ${move.to}`;
+      const special = move.san.includes('O-O-O') ? ' castles long' : move.san.includes('O-O') ? ' castles' : '';
+      const flair = spellFlair[Math.floor(Math.random()*spellFlair.length)];
+      const checkMate = move.san.includes('#') ? ' — checkmate!' : (move.san.includes('+') ? ' — check!' : '');
+
+      const msg = `<div class="entry"><span class="who">${name}</span> ${targetNote}${special}. <span class="flair">${flair}</span> <span class="mv">(${move.san})</span>${checkMate}</div>`;
+      logEl.insertAdjacentHTML('beforeend', msg);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function updateStatus () {
+      let status = '';
+      let moveColor = 'Gryffindor';
+      if (game.turn() === 'b') moveColor = 'Slytherin';
+      const whiteSide = whiteHouseSel.value;
+      const blackSide = blackHouseSel.value;
+      moveColor = (game.turn() === 'w') ? whiteSide : blackSide;
+
+      // checkmate?
+      if (game.in_checkmate()) {
+        status = 'Game over, ' + (moveColor === whiteSide ? blackSide : whiteSide) + ' wins by checkmate.';
+      }
+      // draw?
+      else if (game.in_draw()) {
+        status = 'Game over, drawn position.';
+      }
+      // game still on
+      else {
+        status = moveColor + ' to move';
+        // check?
+        if (game.in_check()) {
+          status += ' — check!';
+        }
+      }
+
+      statusEl.textContent = status + '.';
+      pgnEl.textContent = game.pgn();
+    }
+
+    function newGame(){
+      game = new Chess();
+      board.start();
+      moveHistory = [];
+      pieceIndexCounters = pieceIndexCountersInit();
+      logEl.innerHTML = '';
+      updateLabels();
+      updateStatus();
+    }
+
+    function undoMove(){
+      const mv = game.undo();
+      if(mv){
+        board.position(game.fen());
+        logEl.lastElementChild?.remove();
+        updateStatus();
+      }
+    }
+
+    function flipBoard(){
+      orientation = (orientation === 'white') ? 'black' : 'white';
+      board.orientation(orientation);
+    }
+
+    newGameBtn.addEventListener('click', newGame);
+    flipBtn.addEventListener('click', flipBoard);
+    undoBtn.addEventListener('click', undoMove);
+    clearLogBtn.addEventListener('click', () => logEl.innerHTML = '');
+    whiteHouseSel.addEventListener('change', updateLabels);
+    blackHouseSel.addEventListener('change', updateLabels);
+
+    // Init board
+    board = Chessboard('board', {
+      position: 'start',
+      draggable: true,
+      pieceTheme: 'https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/img/chesspieces/wikipedia/{piece}.png',
+      onDragStart: onDragStart,
+      onDrop: onDrop,
+      onSnapEnd: onSnapEnd
+    });
+
+    updateLabels();
+    updateStatus();
+  </script>
+</body>
+</html>
